@@ -1,0 +1,180 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '@/services/api';
+import { PRODUCT_FEED_PAGE_SIZE } from '@/constants/shop';
+import type { Product, SortOption } from '@/types/store';
+
+export type FeedPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasMore?: boolean;
+  nextPage?: number;
+};
+
+interface UseProductFeedOptions {
+  search: string;
+  sort: SortOption;
+  initialProducts?: Product[];
+  initialPagination?: FeedPagination;
+}
+
+function mergeUnique(current: Product[], incoming: Product[]): Product[] {
+  const seen = new Set(current.map((product) => product.id));
+  const merged = [...current];
+  for (const product of incoming) {
+    if (!product?.id || seen.has(product.id)) continue;
+    seen.add(product.id);
+    merged.push(product);
+  }
+  return merged;
+}
+
+function morePagesExist(pagination: FeedPagination): boolean {
+  const hasMore =
+    typeof pagination.hasMore === 'boolean'
+      ? pagination.hasMore
+      : pagination.page < pagination.totalPages;
+  return hasMore && pagination.total > 0;
+}
+
+/**
+ * Loads the storefront feed one API page at a time (9 products per request)
+ * and appends each page, so the browser never downloads the whole catalogue.
+ */
+export function useProductFeed({
+  search,
+  sort,
+  initialProducts = [],
+  initialPagination,
+}: UseProductFeedOptions) {
+  const query = search.trim();
+
+  const [items, setItems] = useState<Product[]>(() => mergeUnique([], initialProducts));
+  const [loading, setLoading] = useState(initialProducts.length === 0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [failedPage, setFailedPage] = useState<number | null>(null);
+  const [hasMore, setHasMore] = useState(() => {
+    if (initialPagination) return morePagesExist(initialPagination);
+    return initialProducts.length >= PRODUCT_FEED_PAGE_SIZE;
+  });
+
+  const initialNextPage = (() => {
+    if (!initialPagination) return initialProducts.length > 0 ? 2 : 0;
+    if (initialPagination.nextPage && initialPagination.nextPage > 0) {
+      return initialPagination.nextPage;
+    }
+    return morePagesExist(initialPagination) ? initialPagination.page + 1 : 0;
+  })();
+  const nextPageRef = useRef<number>(initialNextPage);
+  const requestIdRef = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const skipFirstFetchRef = useRef(initialProducts.length > 0);
+
+  const loadPage = useCallback(
+    async (targetPage: number, replace: boolean) => {
+      const requestId = ++requestIdRef.current;
+      if (replace) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+      setError(null);
+      setFailedPage(null);
+
+      try {
+        const res = await api.getProducts({
+          page: targetPage,
+          limit: PRODUCT_FEED_PAGE_SIZE,
+          search: query || undefined,
+          sort,
+        });
+        if (requestId !== requestIdRef.current) return;
+
+        const page = res.pagination?.page || targetPage;
+        const meta: FeedPagination = {
+          page,
+          limit: res.pagination?.limit ?? PRODUCT_FEED_PAGE_SIZE,
+          total: res.pagination?.total ?? res.products.length,
+          totalPages: res.pagination?.totalPages ?? 1,
+          hasMore: res.pagination?.hasMore,
+          nextPage: res.pagination?.nextPage,
+        };
+        const more = morePagesExist(meta);
+
+        setItems((prev) => (replace ? mergeUnique([], res.products) : mergeUnique(prev, res.products)));
+        setHasMore(more);
+        nextPageRef.current =
+          meta.nextPage && meta.nextPage > 0 ? meta.nextPage : more ? page + 1 : 0;
+      } catch (err) {
+        if (requestId !== requestIdRef.current) return;
+        setError(err instanceof Error && err.message ? err.message : 'Could not load products.');
+        setFailedPage(targetPage);
+        if (replace) setItems([]);
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    [query, sort],
+  );
+
+  // A new search or tab starts the feed again from the first page. The
+  // server-rendered first page is reused on mount instead of re-fetched.
+  useEffect(() => {
+    if (skipFirstFetchRef.current) {
+      skipFirstFetchRef.current = false;
+      return;
+    }
+    const timer = setTimeout(
+      () => {
+        void loadPage(1, true);
+      },
+      query ? 300 : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [loadPage, query]);
+
+  const loadMore = useCallback(() => {
+    if (loading || loadingMore || error || !hasMore) return;
+    const target = nextPageRef.current;
+    if (!target) return;
+    void loadPage(target, false);
+  }, [error, hasMore, loadPage, loading, loadingMore]);
+
+  const retry = useCallback(() => {
+    if (failedPage === null) return;
+    void loadPage(failedPage, failedPage <= 1);
+  }, [failedPage, loadPage]);
+
+  // Infinite scroll: the sentinel sits just below the grid and the next page is
+  // requested when it comes near the viewport.
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || error) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [error, hasMore, loadMore]);
+
+  return {
+    products: items,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    retry,
+    loadMore,
+    sentinelRef,
+  };
+}

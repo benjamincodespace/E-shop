@@ -180,6 +180,12 @@ export function filterAndSortProducts(
           computeWeightedRatingScore(b.ratingAvg, b.reviewCount) -
           computeWeightedRatingScore(a.ratingAvg, a.reviewCount)
         );
+      case 'popular':
+        // Featured products lead, then newest; nothing is filtered out.
+        if (Boolean(b.popular) !== Boolean(a.popular)) {
+          return Number(Boolean(b.popular)) - Number(Boolean(a.popular));
+        }
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       case 'newest':
       default:
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();

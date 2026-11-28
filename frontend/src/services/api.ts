@@ -223,7 +223,14 @@ export const api = {
     const query = qs.toString();
     return apiRequest<{
       products: Product[];
-      pagination: { page: number; limit: number; total: number; totalPages: number };
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+        hasMore?: boolean;
+        nextPage?: number;
+      };
     }>(`/api/products${query ? `?${query}` : ''}`);
   },
   getProductBySlug: (slug: string) =>

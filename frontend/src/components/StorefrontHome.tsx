@@ -22,7 +22,11 @@ import { ProductCardSkeleton } from './ProductCardSkeleton';
 import { ViewModeToggle, type ProductViewMode } from './ViewModeToggle';
 import { ProductQuickPanel } from '@/features/products/components/ProductQuickPanel';
 import { SafeImage } from './SafeImage';
-import { filterAndSortProducts } from '@/lib/storeLogic';
+import {
+  useProductFeed,
+  type FeedPagination,
+} from '@/features/products/hooks/useProductFeed';
+import type { SortOption } from '@/types/store';
 import { formatPrice } from '@/utils/currency';
 
 const HERO_SLIDES = [
@@ -51,15 +55,16 @@ const DEPARTMENT_ICONS: Record<string, React.ComponentType<{ className?: string 
 interface StorefrontHomeProps {
   initialCategories?: Category[];
   initialProducts?: Product[];
+  initialPagination?: FeedPagination;
 }
 
 export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
   initialCategories = [],
   initialProducts = [],
+  initialPagination,
 }) => {
   const {
     products: contextProducts,
-    productsLoading,
     categories: contextCategories,
     hydrateInitialCatalog,
     selectedProduct,
@@ -78,7 +83,6 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
 
   const products = contextProducts.length > 0 ? contextProducts : initialProducts;
   const categories = contextCategories.length > 0 ? contextCategories : initialCategories;
-  const loading = productsLoading && products.length === 0;
 
   const [heroIdx, setHeroIdx] = useState(0);
   const [viewMode, setViewMode] = useState<ProductViewMode>('single');
@@ -86,18 +90,16 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
 
   const slide = HERO_SLIDES[heroIdx];
 
-  // The home page shows the whole catalogue: every uploaded (published)
-  // product, not just the popular ones or the first six. The tabs only reorder.
-  const displayProducts = (() => {
-    const base = filterAndSortProducts(products, {
-      search: globalSearch,
-      sortBy: activeFeedTab === 'rated' ? 'rating' : 'newest',
-    });
-    if (activeFeedTab === 'popular') {
-      return [...base].sort((a, b) => Number(b.popular) - Number(a.popular));
-    }
-    return base;
-  })();
+  // Every tab shows every uploaded product; the tab only changes the order.
+  const feedSort: SortOption =
+    activeFeedTab === 'popular' ? 'popular' : activeFeedTab === 'rated' ? 'rating' : 'newest';
+  const feed = useProductFeed({
+    search: globalSearch,
+    sort: feedSort,
+    initialProducts,
+    initialPagination,
+  });
+  const displayProducts = feed.products;
 
   return (
     // On desktop the page under the header is a fixed frame: the left rail and
@@ -315,7 +317,7 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
           </div>
 
           {/* Product Grid */}
-          {loading ? (
+          {feed.loading ? (
             <div
               className={
                 viewMode === 'grid'
@@ -364,6 +366,46 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
                 />
               ))}
             </div>
+          )}
+
+          {/* Pagination states for the feed */}
+          {feed.error ? (
+            <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-center">
+              <p className="text-xs font-medium text-red-700">{feed.error}</p>
+              <button
+                type="button"
+                onClick={feed.retry}
+                className="mt-2 px-4 py-1.5 rounded-full bg-neutral-950 text-white text-xs font-semibold cursor-pointer"
+              >
+                Try again
+              </button>
+            </div>
+          ) : feed.hasMore ? (
+            <div
+              ref={feed.sentinelRef}
+              aria-hidden="true"
+              className={
+                viewMode === 'grid'
+                  ? 'mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3.5'
+                  : 'mt-3.5 flex flex-col gap-3.5'
+              }
+            >
+              {[1, 2, 3].map((n) => (
+                <ProductCardSkeleton key={n} />
+              ))}
+            </div>
+          ) : (
+            displayProducts.length > 0 && (
+              <p className="mt-4 text-center text-xs text-neutral-500">
+                That’s every product in the shop.
+              </p>
+            )
+          )}
+
+          {feed.loadingMore && (
+            <p className="mt-3 text-center text-xs font-medium text-neutral-500">
+              Loading more products…
+            </p>
           )}
 
         </section>

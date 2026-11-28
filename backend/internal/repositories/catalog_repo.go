@@ -127,6 +127,16 @@ func (r *CatalogRepository) ListProducts(ctx context.Context, q ProductQuery) ([
 		filter["sellerId"] = q.SellerID
 	}
 
+	// The everyday storefront feed has no free-text search and no price bucket,
+	// so Mongo can sort and page it directly: a request loads only its own page
+	// instead of the whole collection. Searches and currency-converted price
+	// ranges still need the in-memory pass below.
+	if strings.TrimSpace(q.Search) == "" && (q.PriceRange == "" || q.PriceRange == "all") {
+		if sortDoc, ok := databaseSortDoc(q.Sort); ok {
+			return r.listProductsPageFromDB(ctx, filter, sortDoc, q.Page, q.Limit)
+		}
+	}
+
 	cursor, err := r.store.DB.Collection("products").Find(ctx, filter)
 	if err != nil {
 		return nil, models.Pagination{}, err
@@ -162,19 +172,8 @@ func (r *CatalogRepository) ListProducts(ctx context.Context, q ProductQuery) ([
 	// Sort
 	sortProducts(filtered, q.Sort)
 
+	page, limit := normalizePage(q.Page, q.Limit)
 	total := int64(len(filtered))
-	page := q.Page
-	if page < 1 {
-		page = 1
-	}
-	limit := q.Limit
-	if limit < 1 {
-		limit = 24
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	totalPages := int(math.Max(1, math.Ceil(float64(total)/float64(limit))))
 	offset := (page - 1) * limit
 	end := offset + limit
 	if offset > len(filtered) {
@@ -184,12 +183,89 @@ func (r *CatalogRepository) ListProducts(ctx context.Context, q ProductQuery) ([
 		end = len(filtered)
 	}
 
-	return filtered[offset:end], models.Pagination{
+	return filtered[offset:end], newPagination(page, limit, total), nil
+}
+
+// listProductsPageFromDB sorts and pages a filtered query inside MongoDB.
+func (r *CatalogRepository) listProductsPageFromDB(
+	ctx context.Context,
+	filter bson.M,
+	sortDoc bson.D,
+	page, limit int,
+) ([]models.Product, models.Pagination, error) {
+	page, limit = normalizePage(page, limit)
+
+	count, err := r.store.DB.Collection("products").CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, models.Pagination{}, err
+	}
+
+	cursor, err := r.store.DB.Collection("products").Find(
+		ctx,
+		filter,
+		options.Find().
+			SetSort(sortDoc).
+			SetSkip(int64(page-1)*int64(limit)).
+			SetLimit(int64(limit)),
+	)
+	if err != nil {
+		return nil, models.Pagination{}, err
+	}
+	defer cursor.Close(ctx)
+
+	items := make([]models.Product, 0, limit)
+	if err := cursor.All(ctx, &items); err != nil {
+		return nil, models.Pagination{}, err
+	}
+	for i := range items {
+		items[i].HydrateIDs()
+	}
+
+	return items, newPagination(page, limit, count), nil
+}
+
+// databaseSortDoc maps a sort key to the MongoDB sort used for the paged feed.
+// Price sorts are not included because prices are stored in mixed currencies
+// and only compare correctly after conversion, so they keep the in-memory path.
+func databaseSortDoc(sortBy string) (bson.D, bool) {
+	switch sortBy {
+	case "", "newest":
+		return bson.D{{Key: "createdAt", Value: -1}}, true
+	case "rating":
+		return bson.D{{Key: "weightedScore", Value: -1}, {Key: "createdAt", Value: -1}}, true
+	case "popular":
+		return bson.D{{Key: "popular", Value: -1}, {Key: "createdAt", Value: -1}}, true
+	default:
+		return nil, false
+	}
+}
+
+func normalizePage(page, limit int) (int, int) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 24
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	return page, limit
+}
+
+func newPagination(page, limit int, total int64) models.Pagination {
+	totalPages := int(math.Max(1, math.Ceil(float64(total)/float64(limit))))
+	p := models.Pagination{
 		Page:       page,
 		Limit:      limit,
 		Total:      total,
 		TotalPages: totalPages,
-	}, nil
+		HasMore:    page < totalPages,
+	}
+	if p.HasMore {
+		p.NextPage = page + 1
+	}
+	return p
 }
 
 func effectivePriceUSD(p models.Product) float64 {
@@ -222,6 +298,13 @@ func sortProducts(items []models.Product, sortBy string) {
 				swap = effectivePriceUSD(items[j]) > effectivePriceUSD(items[i])
 			case "rating":
 				swap = items[j].WeightedScore > items[i].WeightedScore
+			case "popular":
+				// Featured products lead the feed, but every product still shows.
+				if items[j].Popular != items[i].Popular {
+					swap = items[j].Popular
+				} else {
+					swap = items[j].CreatedAt.After(items[i].CreatedAt)
+				}
 			default:
 				swap = items[j].CreatedAt.After(items[i].CreatedAt)
 			}

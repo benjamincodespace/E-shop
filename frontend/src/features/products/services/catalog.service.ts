@@ -30,9 +30,16 @@ export async function fetchServerCategories(): Promise<Category[]> {
   }
 }
 
-type ProductsPage = {
-  products?: Product[];
-  pagination?: { page: number; limit: number; total: number; totalPages: number };
+export type ProductsPage = {
+  products: Product[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasMore?: boolean;
+    nextPage?: number;
+  };
 };
 
 async function fetchServerProductsPage(page: number, limit: number): Promise<ProductsPage | null> {
@@ -41,10 +48,31 @@ async function fetchServerProductsPage(page: number, limit: number): Promise<Pro
       next: { revalidate: SITE.catalogRevalidateSeconds },
     });
     if (!res.ok) return null;
-    return (await res.json()) as ProductsPage;
+    const data = (await res.json()) as Partial<ProductsPage>;
+    return {
+      products: data.products || [],
+      pagination: data.pagination || {
+        page,
+        limit,
+        total: data.products?.length ?? 0,
+        totalPages: 1,
+        hasMore: false,
+        nextPage: 0,
+      },
+    };
   } catch {
     return null;
   }
+}
+
+// One page straight from the API, metadata included, for server-rendered
+// first paint of a paged feed.
+export async function fetchServerProductPage(page = 1, limit = 9): Promise<ProductsPage> {
+  const data = await fetchServerProductsPage(page, limit);
+  return data ?? {
+    products: [],
+    pagination: { page, limit, total: 0, totalPages: 1, hasMore: false, nextPage: 0 },
+  };
 }
 
 // The API caps a page at 100 products, so walk the pages to load the complete

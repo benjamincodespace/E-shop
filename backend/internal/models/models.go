@@ -384,6 +384,10 @@ type Pagination struct {
 	Limit      int   `json:"limit"`
 	Total      int64 `json:"total"`
 	TotalPages int   `json:"totalPages"`
+	// HasMore tells an infinite-scroll client whether another page exists and
+	// NextPage is the page to request, or 0 when the list is exhausted.
+	HasMore  bool `json:"hasMore"`
+	NextPage int  `json:"nextPage"`
 }
 
 func (u *User) HydrateIDs() {

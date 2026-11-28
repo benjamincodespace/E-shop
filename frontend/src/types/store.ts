@@ -234,5 +234,5 @@ export interface AnalyticsData {
   lowStockProducts: Product[];
 }
 
-export type SortOption = 'newest' | 'price-asc' | 'price-desc' | 'rating';
+export type SortOption = 'newest' | 'price-asc' | 'price-desc' | 'rating' | 'popular';
 export type PriceRangeKey = 'all' | '0-15' | '15-25' | '25-40' | '40+';

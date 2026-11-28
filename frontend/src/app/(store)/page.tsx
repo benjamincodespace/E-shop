@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { StorefrontHome } from '@/components/StorefrontHome';
-import { fetchServerCategories, fetchServerProducts, getSiteOrigin } from '@/features/products/services/catalog.service';
+import { fetchServerCategories, fetchServerProductPage, getSiteOrigin } from '@/features/products/services/catalog.service';
+import { PRODUCT_FEED_PAGE_SIZE } from '@/constants/shop';
 
 export const revalidate = 30;
 
@@ -17,9 +18,11 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const origin = getSiteOrigin();
-  const [categories, products] = await Promise.all([
+  // Only the first feed page is server-rendered; the rest arrive as the shopper
+  // scrolls, nine products per request.
+  const [categories, productPage] = await Promise.all([
     fetchServerCategories(),
-    fetchServerProducts(100),
+    fetchServerProductPage(1, PRODUCT_FEED_PAGE_SIZE),
   ]);
 
   const jsonLd = {
@@ -55,7 +58,11 @@ export default async function HomePage() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <StorefrontHome initialCategories={categories} initialProducts={products} />
+      <StorefrontHome
+        initialCategories={categories}
+        initialProducts={productPage.products}
+        initialPagination={productPage.pagination}
+      />
     </>
   );
 }
