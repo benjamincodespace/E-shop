@@ -9,6 +9,12 @@ import { SITE } from '@/config/site';
 
 const siteOrigin = getSiteOrigin();
 
+// Google Search Console verification. The token is committed so the tag is
+// always present in the deployed HTML; an environment variable can override it
+// for a different property.
+const GOOGLE_SITE_VERIFICATION =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'fpRDMuXBQcdu4aX5KJGkYv20mkEZ4VLbdi0Z4r2Fr_w';
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   applicationName: SITE.name,
@@ -62,18 +68,12 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
-    ? {
-        verification: {
-          ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-            ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
-            : {}),
-          ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
-            ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
-            : {}),
-        },
-      }
-    : {}),
+  verification: {
+    google: GOOGLE_SITE_VERIFICATION,
+    ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+      : {}),
+  },
 };
 
 export const viewport: Viewport = {
