@@ -29,9 +29,9 @@ export const Footer: React.FC = () => {
     <footer className="border-t border-neutral-200 bg-white mt-14 pb-20 lg:pb-8">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
-          <BrandLogo subtitle="Wear Your Style" />
+          <BrandLogo subtitle="Electronics, clothes & food" />
           <p className="mt-3 text-xs text-neutral-500 leading-relaxed max-w-xs">
-            Monochrome heavyweight T-shirts engineered for clean silhouettes, organic cotton comfort, and daily durability.
+            Electronics, clothes, food and everyday essentials from sellers across Rwanda, in one online marketplace.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <button type="button" onClick={() => navigate({ page: 'catalog' })} className="hover:text-neutral-950 cursor-pointer">
-                Shop All T-Shirts
+                Shop All Products
               </button>
             </li>
             <li>
@@ -85,7 +85,7 @@ export const Footer: React.FC = () => {
 
         <div>
           <h3 className="font-display text-xs font-bold text-neutral-950 mb-2">Subscribe to our Newsletter</h3>
-          <p className="text-xs text-neutral-500 mb-3">Get the latest drops and restock updates.</p>
+          <p className="text-xs text-neutral-500 mb-3">New arrivals and restock updates from E-shop sellers.</p>
           <form onSubmit={handleSubscribe} className="flex items-center gap-2">
             <input
               type="email"

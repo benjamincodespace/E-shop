@@ -7,6 +7,7 @@ import {
   getSiteOrigin,
 } from '@/features/products/services/catalog.service';
 import { CATEGORY_PAGE_SIZE, categoryJsonLd, categoryPagePath, categoryPath, deriveCategorySeo } from '@/lib/seo';
+import { SITE } from '@/config/site';
 import { JsonLd } from '@/components/JsonLd';
 import type { Category } from '@/types/store';
 
@@ -55,6 +56,15 @@ export async function generateMetadata({ params }: CategoryPageNumberProps): Pro
       description: seo.description,
       url: `${origin}${canonical}`,
       locale: 'en_RW',
+      images: [
+        { url: SITE.shareImage, width: 1200, height: 630, alt: `${found.name} products at ${SITE.name}` },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${seo.heading} — page ${page}`,
+      description: seo.description,
+      images: [SITE.shareImage],
     },
     robots: { index: true, follow: true },
   };

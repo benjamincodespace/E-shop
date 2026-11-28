@@ -429,7 +429,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             arrives within 2–4 business days.
           </p>
           <p>
-            <strong>Easy 7-Day Returns:</strong> Unworn T-shirts in original condition may be returned or
+            <strong>Easy 7-Day Returns:</strong> Items in original, unused condition may be returned or
             exchanged within 7 days of delivery.
           </p>
         </div>

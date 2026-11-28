@@ -509,8 +509,8 @@ export const ProductReviews: React.FC<ProductReviewsProps> = ({
             </p>
             <p className="text-xs text-neutral-500 mt-1">
               {activeFilterLabel
-                ? 'Try another star filter, or be the first to rate this T-shirt.'
-                : 'Be the first to rate this T-shirt — it takes one tap.'}
+                ? 'Try another star filter, or be the first to rate this product.'
+                : 'Be the first to rate this product — it takes one tap.'}
             </p>
             <button
               type="button"

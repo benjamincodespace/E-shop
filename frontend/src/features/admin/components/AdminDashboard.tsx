@@ -1091,7 +1091,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
               className="px-4 py-2 rounded-full bg-neutral-950 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-neutral-800 cursor-pointer whitespace-nowrap"
             >
               <CloudUpload className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Upload New T-Shirt</span>
+              <span className="hidden sm:inline">Upload New Product</span>
               <span className="sm:hidden">Upload</span>
             </button>
             <button
@@ -1237,7 +1237,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
                     className="bg-white border border-neutral-200/80 hover:border-neutral-950 rounded-2xl p-4 flex flex-col items-center text-center gap-2 transition-colors cursor-pointer"
                   >
                     <CloudUpload className="w-5 h-5 text-neutral-950" />
-                    <span className="text-xs font-semibold text-neutral-900">Upload New T-Shirt</span>
+                    <span className="text-xs font-semibold text-neutral-900">Upload New Product</span>
                   </button>
                   <button
                     type="button"
@@ -1827,7 +1827,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
                     id="set-tag"
                     type="text"
                     value={settings.tagline ?? ''}
-                    placeholder="Wear Your Style"
+                    placeholder="Electronics, clothes & food"
                     onChange={(e) => setSettings((s) => ({ ...s, tagline: e.target.value }))}
                     className="w-full rounded-xl border border-neutral-200 px-3.5 py-2.5 text-sm"
                   />
@@ -2039,7 +2039,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
               <h2 className="font-display text-lg font-bold text-neutral-950">
-                {editingProduct ? `Edit ${editingProduct.name}` : 'Upload New T-Shirt'}
+                {editingProduct ? `Edit ${editingProduct.name}` : 'Upload New Product'}
               </h2>
               <button
                 type="button"
@@ -2068,7 +2068,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
                         setFormSlug(slugifyProductName(e.target.value));
                       }
                     }}
-                    placeholder="Monochrome Studio Tee"
+                    placeholder="e.g. Wireless Earbuds"
                     className="w-full rounded-xl border border-neutral-200 px-3.5 py-2 text-sm"
                   />
                 </div>
@@ -2416,7 +2416,7 @@ export const AdminDashboard: React.FC<{ initialTab?: string }> = ({ initialTab }
                   className="px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>{savingProduct ? 'Saving...' : editingProduct ? 'Save Changes' : 'Publish T-Shirt'}</span>
+                  <span>{savingProduct ? 'Saving...' : editingProduct ? 'Save Changes' : 'Publish Product'}</span>
                 </button>
               </div>
             </form>

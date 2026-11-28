@@ -60,7 +60,46 @@ export function productPriceLabel(product: Product): string {
 }
 
 export function productBrand(product: Product): string {
-  return product.sellerName?.trim() || SITE.name;
+  return cleanText(product.sellerName || '') || SITE.name;
+}
+
+/** Removes zero-width characters and collapses whitespace in catalogue copy. */
+export function cleanText(value: string): string {
+  return (value || '')
+    .replace(/[\u200b-\u200d\ufeff]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SMART_CASE_WORDS: Record<string, string> = {
+  iphone: 'iPhone',
+  ipad: 'iPad',
+  macbook: 'MacBook',
+  imac: 'iMac',
+  playstation: 'PlayStation',
+  xbox: 'Xbox',
+  jbl: 'JBL',
+  lg: 'LG',
+  usb: 'USB',
+  hdmi: 'HDMI',
+  tv: 'TV',
+  sim: 'SIM',
+  ssd: 'SSD',
+  gsm: 'GSM',
+};
+
+/**
+ * Typographic normalisation only. Names a seller typed entirely in lower case
+ * get sentence casing (and known brand spellings); words are never changed, so
+ * the metadata cannot drift from the product the seller listed.
+ */
+export function displayProductName(name: string): string {
+  const clean = cleanText(name);
+  if (!clean || clean !== clean.toLowerCase()) return clean;
+  return clean
+    .split(' ')
+    .map((word) => SMART_CASE_WORDS[word] ?? (word ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(' ');
 }
 
 /**
@@ -80,6 +119,9 @@ function isLegacySeoDescription(product: Product): boolean {
   const plain = (product.description || '').replace(/\s+/g, ' ').trim();
   if (!plain) return false;
   if (description === plain) return true;
+  // Older releases stored "Shop the <product> at E-shop." as the description;
+  // it carries no price, seller or market context, so regenerating is better.
+  if (/shop the .+ at e-shop\.?$/i.test(description)) return true;
   // Records created before this change stored a truncated copy of the product
   // description, which carries no price, seller or market context.
   const stripped = description.replace(/…$/, '').trim();
@@ -97,36 +139,39 @@ export type ProductSeo = {
  * copy wins when it is richer than the old generated placeholder.
  */
 export function deriveProductSeo(product: Product): ProductSeo {
-  const category = product.categoryName?.trim() || 'Products';
+  const name = displayProductName(product.name);
+  const category = cleanText(product.categoryName || '') || 'Products';
   const brand = productBrand(product);
   const price = productPriceLabel(product);
   const inStock = product.stock > 0;
-  const details = (product.description || '').replace(/\s+/g, ' ').trim();
+  const details = cleanText(product.description || '');
+  const detailsAddValue = details && details.toLowerCase() !== name.toLowerCase();
 
-  let generatedTitle = `${product.name} — ${category} in Rwanda | ${SITE.name}`;
+  let generatedTitle = `${name} — ${category} in Rwanda | ${SITE.name}`;
   if (generatedTitle.length > 68) {
-    generatedTitle = `${product.name} — ${category} | ${SITE.name}`;
+    generatedTitle = `${name} — ${category} | ${SITE.name}`;
   }
   if (generatedTitle.length > 70) {
-    generatedTitle = `${clampText(product.name, 55)} | ${SITE.name}`;
+    generatedTitle = `${clampText(name, 55)} | ${SITE.name}`;
   }
   const generatedDescription = clampText(
-    `Buy ${product.name} online in Rwanda from ${brand}. ${category} price: ${price}. ` +
-      `${inStock ? 'In stock' : 'Currently out of stock'} at ${SITE.name}. ${details}`,
+    `Buy ${name} online in Rwanda. ${category} price: ${price}. ` +
+      `${inStock ? 'In stock' : 'Currently out of stock'} at ${SITE.name}, ` +
+      `sold by ${brand}.${detailsAddValue ? ` ${details}` : ''}`,
     158,
   );
 
   return {
-    title: isLegacySeoTitle(product) ? generatedTitle : product.seoTitle.trim(),
+    title: isLegacySeoTitle(product) ? generatedTitle : displayProductName(product.seoTitle.trim()),
     description: isLegacySeoDescription(product)
       ? generatedDescription
-      : clampText(product.seoDescription, 300),
+      : clampText(cleanText(product.seoDescription), 300),
     keywords: [
-      product.name,
-      `${product.name} price in Rwanda`,
-      `buy ${product.name} Rwanda`,
+      name,
+      `${name} price in Rwanda`,
+      `buy ${name} Rwanda`,
       `${category} Rwanda`,
-      ...(product.sizes ?? []).slice(0, 2).map((size) => `${product.name} size ${size}`),
+      ...(product.sizes ?? []).slice(0, 2).map((size) => `${name} size ${size}`),
       `${category} Kigali`,
     ].slice(0, 8),
   };
@@ -140,21 +185,28 @@ export type CategorySeo = {
 };
 
 export function deriveCategorySeo(category: Pick<Category, 'name' | 'description' | 'productCount'>): CategorySeo {
-  const name = category.name;
+  const name = cleanText(category.name);
+  const lower = name.toLowerCase();
   const count = category.productCount ?? 0;
-  const description = clampText(category.description || '', 180);
+  const blurb = cleanText(category.description || '');
+
+  // Meta descriptions are assembled so they always end on a complete sentence:
+  // the seller-written category blurb is only included when the whole sentence
+  // fits inside 158 characters.
+  const lead = `Shop ${lower} online in Rwanda at ${SITE.name}.`;
+  const stats = count > 0 ? ` ${count} ${lower} product${count === 1 ? '' : 's'} with prices in RWF.` : '';
+  const closing = ' Compare and buy from verified sellers.';
+  const base = `${lead}${stats}${closing}`;
+  const withBlurb = blurb ? `${lead}${stats} ${blurb}${closing}` : '';
+  const description = withBlurb && withBlurb.length <= 158 ? withBlurb : base;
 
   return {
     title: `${name} in Rwanda — Buy Online | ${SITE.name}`,
-    description: clampText(
-      `Shop ${name.toLowerCase()} online in Rwanda at ${SITE.name}. ${description} ` +
-        `Compare ${count > 0 ? `${count} ` : ''}${name.toLowerCase()} prices in Rwandan francs (RWF) and buy from verified sellers.`,
-      158,
-    ),
+    description,
     heading: `${name} in Rwanda`,
     intro:
-      `${description || `Browse the ${name.toLowerCase()} range at ${SITE.name}.`} ` +
-      `${count > 0 ? `${count} ${name.toLowerCase()} ${count === 1 ? 'product is' : 'products are'} listed` : 'Products are listed'} ` +
+      `${blurb || `Browse the ${lower} range at ${SITE.name}.`} ` +
+      `${count > 0 ? `${count} ${lower} ${count === 1 ? 'product is' : 'products are'} listed` : 'Products are listed'} ` +
       `by verified sellers, with prices you can view in Rwandan francs (RWF). Order online in Rwanda and follow your delivery from checkout.`,
   };
 }
@@ -271,12 +323,20 @@ export function productJsonLd(product: Product, reviews: Review[] = []): JsonLdN
   const inStock = product.stock > 0;
   const genuineReviews = reviewNodes(reviews);
 
+  const currency = product.currency || SITE.defaultCurrency;
+  const effectivePrice = getEffectivePrice(product);
+  // Zero-decimal currencies such as RWF are published without a decimal part.
+  const priceValue =
+    getCurrencyOption(currency).decimals === 0
+      ? String(roundForCurrency(effectivePrice, currency))
+      : effectivePrice.toFixed(2);
+
   const productNode: JsonLdNode = {
     '@type': 'Product',
     '@id': `${url}#product`,
-    name: product.name,
-    description: product.description,
-    image: product.images.map((image) => absoluteUrl(image)),
+    name: cleanText(product.name),
+    description: cleanText(product.description),
+    image: product.images.filter(Boolean).map((image) => absoluteUrl(image)),
     url,
     sku: product.slug,
     category: product.categoryName,
@@ -286,8 +346,8 @@ export function productJsonLd(product: Product, reviews: Review[] = []): JsonLdN
       '@type': 'Offer',
       '@id': `${url}#offer`,
       url,
-      price: getEffectivePrice(product).toFixed(2),
-      priceCurrency: product.currency || SITE.defaultCurrency,
+      price: priceValue,
+      priceCurrency: currency,
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: brand },

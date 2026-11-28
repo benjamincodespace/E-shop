@@ -34,13 +34,13 @@ export const FavoritesView: React.FC = () => {
         <div className="bg-neutral-50 border border-neutral-200/80 rounded-2xl p-12 text-center">
           <Heart className="w-10 h-10 text-neutral-400 mx-auto" />
           <h2 className="mt-3 font-display text-lg font-bold text-neutral-950">No favorites yet</h2>
-          <p className="mt-1 text-xs text-neutral-500">Tap the heart icon on any T-shirt to save it here.</p>
+          <p className="mt-1 text-xs text-neutral-500">Tap the heart icon on any product to save it here.</p>
           <button
             type="button"
             onClick={() => navigate({ page: 'catalog' })}
             className="mt-5 px-6 py-2.5 rounded-full bg-neutral-950 text-white text-xs font-semibold cursor-pointer"
           >
-            Browse T-Shirts
+            Browse Products
           </button>
         </div>
       ) : (

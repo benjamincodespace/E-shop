@@ -3,7 +3,7 @@ import { FavoritesView } from '@/components/FavoritesView';
 
 export const metadata: Metadata = {
   title: 'Saved Favorites',
-  description: 'Your saved monochrome T-shirts on E-shop.',
+  description: 'Your saved products on E-shop.',
   robots: { index: false, follow: false },
 };
 

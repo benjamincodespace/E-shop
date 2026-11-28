@@ -81,7 +81,7 @@ export const OrdersView: React.FC = () => {
         <div className="mt-6 bg-neutral-50 border border-neutral-200/80 rounded-2xl p-10 text-center">
           <p className="text-sm font-medium text-neutral-700">No orders yet</p>
           <Link href="/catalog" className="mt-4 inline-flex px-5 py-2 rounded-full bg-neutral-950 text-white text-xs font-semibold">
-            Browse T-Shirts
+            Browse Products
           </Link>
         </div>
       ) : (

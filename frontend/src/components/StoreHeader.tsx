@@ -45,7 +45,7 @@ export const StoreHeader: React.FC = () => {
           className="shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-950 rounded-lg"
           aria-label="E-shop Home"
         >
-          <BrandLogo subtitle="Wear Your Style" />
+          <BrandLogo subtitle="Electronics, clothes & food" />
         </button>
 
         {/* Zone 2: Clean Single-Line Nav + Search */}
@@ -100,7 +100,7 @@ export const StoreHeader: React.FC = () => {
                 setGlobalSearch(e.target.value);
               }}
               placeholder={t('search.placeholder')}
-              aria-label="Search T-shirts"
+              aria-label="Search products"
               className="w-full bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
             />
           </form>
@@ -166,7 +166,7 @@ export const StoreHeader: React.FC = () => {
               setGlobalSearch(e.target.value);
             }}
             placeholder={t('search.placeholder')}
-            aria-label="Search T-shirts on mobile"
+            aria-label="Search products on mobile"
             className="w-full bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
           />
         </form>

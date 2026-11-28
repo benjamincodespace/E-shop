@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Browser-side image pipeline for the admin "Upload New T-Shirt" flow.
+ * Browser-side image pipeline for the admin "Upload New Product" flow.
  *
  * Uploading straight from the browser to Cloudinary with the server-signed
  * parameters removes the extra hop through the Go API, and shrinking the file

@@ -31,7 +31,7 @@ export const CartView: React.FC = () => {
           <ShoppingBag className="w-10 h-10 text-neutral-400 mx-auto" />
           <h2 className="mt-3 font-display text-lg font-bold text-neutral-950">{t('cart.empty')}</h2>
           <p className="mt-1 text-xs text-neutral-500">
-            Explore our heavyweight cotton T-shirts and add your favorite fit.
+            Explore electronics, clothes, food and more, then add what you need.
           </p>
           <button
             type="button"

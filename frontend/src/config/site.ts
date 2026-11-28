@@ -1,16 +1,16 @@
 /**
  * Single source of truth for storefront identity and shop-wide defaults.
- * Brand copy used in metadata, structured data and the seeded settings reads
- * from here instead of being repeated across components.
+ * Brand copy used in metadata, structured data and the shared shell reads from
+ * here instead of being repeated across components.
  */
 export const SITE = {
   name: 'E-shop',
-  tagline: 'Wear Your Style',
-  title: 'E-shop — Online Shopping in Rwanda for Electronics, Clothes & Food',
+  tagline: 'Electronics, clothes & food',
+  title: 'E-shop — Online Shopping in Rwanda | Electronics, Clothes & Food',
   description:
-    'Shop electronics, clothes and food online in Rwanda. Compare product prices in Rwandan francs (RWF), read verified customer reviews and order from sellers on E-shop.',
+    'Shop electronics, clothes, food and more online in Rwanda. Compare prices in Rwandan francs (RWF), read verified customer reviews and order from sellers on E-shop.',
   organizationDescription:
-    'E-shop is an online marketplace where sellers in Rwanda list electronics, clothing and food, and shoppers compare prices and order online.',
+    'E-shop is an online marketplace where sellers in Rwanda list electronics, clothing, food and other everyday products, and shoppers compare prices and order online.',
   keywords: [
     'online shopping Rwanda',
     'buy products online in Rwanda',

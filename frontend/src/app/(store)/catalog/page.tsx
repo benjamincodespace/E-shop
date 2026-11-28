@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CatalogView } from '@/features/products/components/CatalogView';
 import { fetchServerCategories, fetchServerProducts } from '@/features/products/services/catalog.service';
+import { SITE } from '@/config/site';
 
 export const revalidate = 30;
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
   const filtered = Boolean(params.search || params.category || params.sort || params.priceRange);
 
   return {
-    title: 'Shop by Category — Buy Online in Rwanda',
+    title: { absolute: 'Shop All Products — Buy Online in Rwanda | E-shop' },
     description:
       'Pick a department — electronics, clothes, food and more — then compare prices in Rwandan francs, filter by price range and customer rating, and order online in Rwanda.',
     // Filtered and sorted views are the same catalogue: one canonical URL, and
@@ -23,10 +24,19 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
     openGraph: {
       type: 'website',
       siteName: 'E-shop',
-      title: 'Shop by Category — Buy Online in Rwanda',
-      description: 'Browse electronics, clothes and food by department on E-shop.',
+      title: 'Shop All Products — Buy Online in Rwanda',
+      description: 'Browse electronics, clothes, food and more by department on E-shop.',
       url: '/catalog',
       locale: 'en_RW',
+      images: [
+        { url: SITE.shareImage, width: 1200, height: 630, alt: `${SITE.name} catalogue` },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Shop All Products — Buy Online in Rwanda',
+      description: 'Browse electronics, clothes, food and more by department on E-shop.',
+      images: [SITE.shareImage],
     },
   };
 }
