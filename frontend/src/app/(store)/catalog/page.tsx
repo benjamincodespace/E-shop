@@ -16,7 +16,7 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
   return {
     title: { absolute: 'Shop All Products — Buy Online in Rwanda | E-shop' },
     description:
-      'Pick a department — electronics, clothes, food and more — then compare prices in Rwandan francs, filter by price range and customer rating, and order online in Rwanda.',
+      'Browse electronics, clothes, food and more by department on E-shop. Compare Rwandan franc prices, filter by rating and order online in Rwanda.',
     // Filtered and sorted views are the same catalogue: one canonical URL, and
     // noindex so thousands of near-duplicate URLs never enter the index.
     alternates: { canonical: '/catalog' },
@@ -29,7 +29,12 @@ export async function generateMetadata({ searchParams }: CatalogPageProps): Prom
       url: '/catalog',
       locale: 'en_RW',
       images: [
-        { url: SITE.shareImage, width: 1200, height: 630, alt: `${SITE.name} catalogue` },
+        {
+          url: SITE.shareImage,
+          width: SITE.shareImageWidth,
+          height: SITE.shareImageHeight,
+          alt: `${SITE.name} catalogue`,
+        },
       ],
     },
     twitter: {

@@ -8,7 +8,7 @@ export const SITE = {
   tagline: 'Electronics, clothes & food',
   title: 'E-shop — Online Shopping in Rwanda | Electronics, Clothes & Food',
   description:
-    'Shop electronics, clothes, food and more online in Rwanda. Compare prices in Rwandan francs (RWF), read verified customer reviews and order from sellers on E-shop.',
+    'Shop electronics, clothes, food and more online in Rwanda. Compare prices in Rwandan francs (RWF) and order from sellers on E-shop.',
   organizationDescription:
     'E-shop is an online marketplace where sellers in Rwanda list electronics, clothing, food and other everyday products, and shoppers compare prices and order online.',
   keywords: [
@@ -23,7 +23,9 @@ export const SITE = {
     'ibiciro mu Rwanda',
   ],
   /** Default social / OpenGraph share image inside `public/`. */
-  shareImage: '/images/hero_monochrome_tee_1795513062252.jpg',
+  shareImage: '/images/e-shop-marketplace-share.jpg',
+  shareImageWidth: 1392,
+  shareImageHeight: 752,
   supportEmail: 'support@eshopall.studio',
   defaultCurrency: 'USD',
   defaultLanguage: 'en',

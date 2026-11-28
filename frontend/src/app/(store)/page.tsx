@@ -28,7 +28,12 @@ export const metadata: Metadata = {
     url: getSiteOrigin(),
     locale: 'en_RW',
     images: [
-      { url: SITE.shareImage, width: 1200, height: 630, alt: `${SITE.name} — ${SITE.tagline}` },
+      {
+        url: SITE.shareImage,
+        width: SITE.shareImageWidth,
+        height: SITE.shareImageHeight,
+        alt: `${SITE.name} — ${SITE.tagline}`,
+      },
     ],
   },
   twitter: {

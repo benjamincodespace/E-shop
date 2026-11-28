@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import type { Product } from '@/types/store';
 import {
   fetchServerCategories,
   fetchServerProducts,
@@ -10,63 +11,82 @@ import { CATEGORY_PAGE_SIZE, categoryPagePath, categoryPath, productPath } from 
 // reflected immediately instead of at the next build.
 export const dynamic = 'force-dynamic';
 
+function latestUpdate(products: Product[]): Date | null {
+  let latest: Date | null = null;
+  for (const product of products) {
+    if (!product.updatedAt) continue;
+    const updated = new Date(product.updatedAt);
+    if (Number.isNaN(updated.getTime())) continue;
+    if (!latest || updated > latest) latest = updated;
+  }
+  return latest;
+}
+
+function withLastModified(updated: Date | null) {
+  return updated ? { lastModified: updated } : {};
+}
+
 /**
- * Every public, indexable URL the catalogue currently exposes: all published
- * products (walking API pages, so the feed is not capped at the first request),
- * each department, and each crawlable department page. Unpublished and archived
- * products never come back from the API, so they disappear from the sitemap.
+ * Every public, indexable URL: all published products (walking API pages, so
+ * the feed is not capped at the first request), each department, and each
+ * crawlable department page. Unpublished and archived products never come back
+ * from the API, so they disappear from the sitemap. `lastmod` is the newest
+ * product update in that section, not the request time, so crawlers can trust it.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = getSiteOrigin();
-  const now = new Date();
 
   const [categories, products] = await Promise.all([
     fetchServerCategories(),
     fetchServerProducts(100),
   ]);
 
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${origin}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
-    { url: `${origin}/catalog`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${origin}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+  const catalogueUpdated = latestUpdate(products);
+
+  const entries: MetadataRoute.Sitemap = [
+    {
+      url: `${origin}/`,
+      ...withLastModified(catalogueUpdated),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
+    {
+      url: `${origin}/catalog`,
+      ...withLastModified(catalogueUpdated),
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    // Static editorial page: no lastModified rather than a false "changed today".
+    { url: `${origin}/about`, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = [];
   for (const category of categories) {
-    const productCount = category.productCount ?? 0;
-    const totalPages = Math.max(1, Math.ceil(productCount / CATEGORY_PAGE_SIZE));
-    if (productCount === 0) {
-      // Keep an empty department listed once; it is still a real landing page.
-      categoryRoutes.push({
-        url: `${origin}${categoryPath(category.slug)}`,
-        lastModified: now,
-        changeFrequency: 'weekly',
-        priority: 0.6,
-      });
-      continue;
-    }
+    const updated = latestUpdate(products.filter((product) => product.categorySlug === category.slug));
+    const count = category.productCount ?? 0;
+    const totalPages = Math.max(1, Math.ceil(count / CATEGORY_PAGE_SIZE));
     for (let page = 1; page <= totalPages; page++) {
-      categoryRoutes.push({
+      entries.push({
         url: `${origin}${categoryPagePath(category.slug, page)}`,
-        lastModified: now,
+        ...withLastModified(updated),
         changeFrequency: 'weekly',
         priority: page === 1 ? 0.8 : 0.5,
       });
     }
   }
 
-  const productRoutes: MetadataRoute.Sitemap = products
-    .filter((product) => product.published && product.slug)
-    .map((product) => ({
+  for (const product of products) {
+    if (!product.published || !product.slug) continue;
+    entries.push({
       url: `${origin}${productPath(product.slug)}`,
-      lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
-      changeFrequency: 'daily' as const,
+      ...(product.updatedAt ? { lastModified: new Date(product.updatedAt) } : {}),
+      changeFrequency: 'daily',
       priority: 0.85,
       images: product.images
         .filter(Boolean)
         .slice(0, 8)
         .map((image) => (image.startsWith('http') ? image : `${origin}${image}`)),
-    }));
+    });
+  }
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes];
+  return entries;
 }

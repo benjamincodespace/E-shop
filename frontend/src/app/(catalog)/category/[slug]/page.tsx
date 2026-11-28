@@ -82,7 +82,12 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
       url: `${origin}${canonical}`,
       locale: 'en_RW',
       images: [
-        { url: SITE.shareImage, width: 1200, height: 630, alt: `${category.name} products at ${SITE.name}` },
+        {
+          url: SITE.shareImage,
+          width: SITE.shareImageWidth,
+          height: SITE.shareImageHeight,
+          alt: `${category.name} products at ${SITE.name}`,
+        },
       ],
     },
     twitter: {

@@ -57,7 +57,12 @@ export async function generateMetadata({ params }: CategoryPageNumberProps): Pro
       url: `${origin}${canonical}`,
       locale: 'en_RW',
       images: [
-        { url: SITE.shareImage, width: 1200, height: 630, alt: `${found.name} products at ${SITE.name}` },
+        {
+          url: SITE.shareImage,
+          width: SITE.shareImageWidth,
+          height: SITE.shareImageHeight,
+          alt: `${found.name} products at ${SITE.name}`,
+        },
       ],
     },
     twitter: {

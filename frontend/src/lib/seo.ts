@@ -234,6 +234,13 @@ export function organizationNode(): JsonLdNode {
     email: SITE.supportEmail,
     areaServed: { '@type': 'Country', name: SITE.market.country },
     knowsLanguage: [...SITE.market.languages],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: SITE.supportEmail,
+      areaServed: SITE.market.countryCode,
+      availableLanguage: ['English', 'Kinyarwanda'],
+    },
   };
 }
 
