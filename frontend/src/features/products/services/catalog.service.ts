@@ -30,17 +30,37 @@ export async function fetchServerCategories(): Promise<Category[]> {
   }
 }
 
-export async function fetchServerProducts(limit = 100): Promise<Product[]> {
+type ProductsPage = {
+  products?: Product[];
+  pagination?: { page: number; limit: number; total: number; totalPages: number };
+};
+
+async function fetchServerProductsPage(page: number, limit: number): Promise<ProductsPage | null> {
   try {
-    const res = await fetch(`${getInternalApiUrl()}/api/products?limit=${limit}`, {
+    const res = await fetch(`${getInternalApiUrl()}/api/products?page=${page}&limit=${limit}`, {
       next: { revalidate: SITE.catalogRevalidateSeconds },
     });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { products?: Product[] };
-    return data.products || [];
+    if (!res.ok) return null;
+    return (await res.json()) as ProductsPage;
   } catch {
-    return [];
+    return null;
   }
+}
+
+// The API caps a page at 100 products, so walk the pages to load the complete
+// catalogue instead of silently stopping at the first hundred.
+export async function fetchServerProducts(limit = 100): Promise<Product[]> {
+  const perPage = Math.min(Math.max(limit, 1), 100);
+  const first = await fetchServerProductsPage(1, perPage);
+  if (!first) return [];
+  const all = [...(first.products || [])];
+  const totalPages = first.pagination?.totalPages ?? 1;
+  for (let page = 2; page <= totalPages && page <= 50; page++) {
+    const next = await fetchServerProductsPage(page, perPage);
+    if (!next || !next.products || next.products.length === 0) break;
+    all.push(...next.products);
+  }
+  return all;
 }
 
 export async function fetchServerProductBySlug(slug: string): Promise<{

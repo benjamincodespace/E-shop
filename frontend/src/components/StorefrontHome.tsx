@@ -86,21 +86,17 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
 
   const slide = HERO_SLIDES[heroIdx];
 
+  // The home page shows the whole catalogue: every uploaded (published)
+  // product, not just the popular ones or the first six. The tabs only reorder.
   const displayProducts = (() => {
     const base = filterAndSortProducts(products, {
       search: globalSearch,
-      sortBy:
-        activeFeedTab === 'rated'
-          ? 'rating'
-          : activeFeedTab === 'newest'
-            ? 'newest'
-            : 'rating',
+      sortBy: activeFeedTab === 'rated' ? 'rating' : 'newest',
     });
-    if (activeFeedTab === 'popular' && !globalSearch) {
-      const pop = base.filter((p) => p.popular);
-      return (pop.length >= 3 ? pop : base).slice(0, 6);
+    if (activeFeedTab === 'popular') {
+      return [...base].sort((a, b) => Number(b.popular) - Number(a.popular));
     }
-    return base.slice(0, 6);
+    return base;
   })();
 
   return (
