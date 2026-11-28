@@ -2,10 +2,16 @@ import type { Category, Product, Review } from '@/types/store';
 import { SITE } from '@/config/site';
 
 export function getSiteOrigin(): string {
-  // VERCEL_URL points at the current Vercel deployment (preview URLs included),
-  // so metadata and sitemap links stay absolute even before a custom domain is
-  // attached. Set NEXT_PUBLIC_APP_URL in production to pin the canonical domain.
+  // The canonical origin, in priority order:
+  // 1. SITE_CANONICAL_URL — explicit override for a custom domain.
+  // 2. VERCEL_PROJECT_PRODUCTION_URL — the project's own production domain, so
+  //    previews and stale NEXT_PUBLIC_APP_URL values never win on Vercel.
+  // 3. NEXT_PUBLIC_APP_URL / APP_URL — Cloudflare Workers and other hosts.
+  // 4. VERCEL_URL — fallback for a deployment before env is configured.
+  const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL?.replace(/^https?:\/\//, '');
   const raw =
+    process.env.SITE_CANONICAL_URL ||
+    (vercelProduction ? `https://${vercelProduction}` : '') ||
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.APP_URL ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
