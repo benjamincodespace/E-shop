@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Heart,
@@ -133,22 +134,20 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       {/* Breadcrumb & Mobile Back Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2 text-xs text-neutral-500">
-          <button
-            type="button"
-            onClick={() => navigate({ page: 'catalog' })}
+          <Link
+            href="/catalog"
             className="inline-flex items-center gap-1.5 text-neutral-700 hover:text-neutral-950 font-medium cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{t('product.backToCatalog')}</span>
-          </button>
+          </Link>
           <span aria-hidden="true">/</span>
-          <button
-            type="button"
-            onClick={() => navigate({ page: 'catalog', category: product.categorySlug })}
+          <Link
+            href={`/category/${encodeURIComponent(product.categorySlug)}`}
             className="hover:text-neutral-950 cursor-pointer"
           >
             {product.categoryName}
-          </button>
+          </Link>
         </div>
 
         <button
@@ -177,7 +176,11 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     activeImageIdx === idx ? 'border-neutral-950' : 'border-transparent hover:border-neutral-300'
                   }`}
                 >
-                  <SafeImage src={img} alt={`${product.name} angle ${idx + 1}`} className="w-full h-full object-cover" />
+                  <SafeImage
+                    src={img}
+                    alt={`${product.name} — ${product.categoryName} photo ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -186,7 +189,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           <div className="flex-1 bg-neutral-100 rounded-2xl overflow-hidden relative aspect-square" data-product-media>
             <SafeImage
               src={product.images[activeImageIdx] || product.images[0]}
-              alt={product.name}
+              alt={`${product.name} — ${product.categoryName} in ${product.currency || 'USD'}`}
               eager
               className="w-full h-full object-cover"
             />
@@ -393,32 +396,43 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           ))}
         </div>
 
-        {activeTab === 'description' && (
-          <div className="py-6 max-w-3xl space-y-3 text-sm text-neutral-600 leading-relaxed">
-            <p>{product.description}</p>
-            <ul className="list-disc pl-5 space-y-1.5 text-neutral-700">
-              <li>Department: {product.categoryName}.</li>
-              <li>{product.stock > 0 ? `${product.stock} in stock and ready to ship.` : 'Currently out of stock.'}</li>
-              {product.sizes.length > 0 && <li>Available sizes: {product.sizes.join(', ')}.</li>}
-              {product.colors.length > 0 && (
-                <li>Available colours: {product.colors.map((c) => c.name).join(', ')}.</li>
-              )}
-            </ul>
-          </div>
-        )}
+        {/* Panels stay in the HTML so crawlers and AI answers can read the
+            specifications even when a different tab is visible. */}
+        <div hidden={activeTab !== 'description'} className="py-6 max-w-3xl space-y-3 text-sm text-neutral-600 leading-relaxed">
+          <p>{product.description}</p>
+          <h2 className="pt-2 font-display text-sm font-bold text-neutral-950">Product details</h2>
+          <ul className="list-disc pl-5 space-y-1.5 text-neutral-700">
+            <li>
+              Department:{' '}
+              <Link href={`/category/${encodeURIComponent(product.categorySlug)}`} className="underline hover:text-neutral-950">
+                {product.categoryName}
+              </Link>
+              .
+            </li>
+            <li>Brand / seller: {product.sellerName || 'E-shop'}.</li>
+            <li>Product code: {product.slug}.</li>
+            <li>
+              Price: {formatPrice(effectivePrice, product.currency, product.currency)} ({product.currency || 'USD'})
+              {discountPct > 0 ? `, ${discountPct}% below the ${formatPrice(product.price, product.currency, product.currency)} list price` : ''}.
+            </li>
+            <li>{product.stock > 0 ? `${product.stock} in stock and ready to order.` : 'Currently out of stock.'}</li>
+            {product.sizes.length > 0 && <li>Available sizes: {product.sizes.join(', ')}.</li>}
+            {product.colors.length > 0 && (
+              <li>Available colours: {product.colors.map((c) => c.name).join(', ')}.</li>
+            )}
+          </ul>
+        </div>
 
-        {activeTab === 'shipping' && (
-          <div className="py-6 max-w-3xl space-y-3 text-sm text-neutral-600 leading-relaxed">
-            <p>
-              <strong>Free Shipping</strong> on all orders over $50.00. Standard flat-rate delivery ($6.00)
-              arrives within 2–4 business days.
-            </p>
-            <p>
-              <strong>Easy 7-Day Returns:</strong> Unworn T-shirts in original condition may be returned or
-              exchanged within 7 days of delivery.
-            </p>
-          </div>
-        )}
+        <div hidden={activeTab !== 'shipping'} className="py-6 max-w-3xl space-y-3 text-sm text-neutral-600 leading-relaxed">
+          <p>
+            <strong>Free Shipping</strong> on all orders over $50.00. Standard flat-rate delivery ($6.00)
+            arrives within 2–4 business days.
+          </p>
+          <p>
+            <strong>Easy 7-Day Returns:</strong> Unworn T-shirts in original condition may be returned or
+            exchanged within 7 days of delivery.
+          </p>
+        </div>
 
         {activeTab === 'reviews' && (
           <ProductReviews

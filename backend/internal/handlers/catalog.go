@@ -299,16 +299,22 @@ func (h *CatalogHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	featured := body.Featured != nil && *body.Featured
 	popular := body.Popular != nil && *body.Popular
+	currency := services.NormalizeCurrency(body.Currency)
+	price := services.RoundCurrency(body.Price, currency)
+	// Search metadata is generated from the product's own name, category,
+	// seller and price; an admin-supplied title/description still wins.
+	derivedSEO := services.BuildProductSEO(
+		name, cat.Name, desc, claims.Name, currency,
+		services.EffectivePriceForSEO(price, body.DiscountPrice),
+	)
 	seoTitle := strings.TrimSpace(body.SEOTitle)
 	if seoTitle == "" {
-		seoTitle = name + " | E-shop"
+		seoTitle = derivedSEO.Title
 	}
 	seoDesc := strings.TrimSpace(body.SEODescription)
 	if seoDesc == "" {
-		seoDesc = services.ClampText(desc, 155)
+		seoDesc = derivedSEO.Description
 	}
-
-	currency := services.NormalizeCurrency(body.Currency)
 
 	prod := &models.Product{
 		Name:           name,
@@ -316,7 +322,7 @@ func (h *CatalogHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		SellerName:     claims.Name,
 		Slug:           slug,
 		Description:    desc,
-		Price:          services.RoundCurrency(body.Price, currency),
+		Price:          price,
 		Currency:       currency,
 		DiscountPrice:  body.DiscountPrice,
 		CategoryID:     cat.ID,
@@ -449,13 +455,20 @@ func (h *CatalogHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		popular = *body.Popular
 	}
 
+	roundedPrice := services.RoundCurrency(price, currency)
+	// Editing a product refreshes its search metadata from the new values, so
+	// renamed or re-priced products never keep stale SEO copy.
+	derivedSEO := services.BuildProductSEO(
+		name, catName, desc, existing.SellerName, currency,
+		services.EffectivePriceForSEO(roundedPrice, body.DiscountPrice),
+	)
 	seoTitle := strings.TrimSpace(body.SEOTitle)
 	if seoTitle == "" {
-		seoTitle = existing.SEOTitle
+		seoTitle = derivedSEO.Title
 	}
 	seoDesc := strings.TrimSpace(body.SEODescription)
 	if seoDesc == "" {
-		seoDesc = existing.SEODescription
+		seoDesc = derivedSEO.Description
 	}
 
 	if h.sellerQuotaExceeded(w, r, claims, imgs, existing.IDHex) {
@@ -466,7 +479,7 @@ func (h *CatalogHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 		"name":           name,
 		"slug":           slug,
 		"description":    desc,
-		"price":          services.RoundCurrency(price, currency),
+		"price":          roundedPrice,
 		"currency":       currency,
 		"discountPrice":  body.DiscountPrice,
 		"categoryId":     catID,

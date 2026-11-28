@@ -5,18 +5,28 @@ import { fetchServerCategories, fetchServerProducts } from '@/features/products/
 export const revalidate = 30;
 
 interface CatalogPageProps {
-  searchParams: Promise<{ category?: string; search?: string }>;
+  searchParams: Promise<{ category?: string; search?: string; sort?: string; priceRange?: string }>;
 }
 
 export async function generateMetadata({ searchParams }: CatalogPageProps): Promise<Metadata> {
   const params = await searchParams;
-  const cat = params.category && params.category !== 'all' ? params.category : '';
+  const filtered = Boolean(params.search || params.category || params.sort || params.priceRange);
+
   return {
-    title: cat ? `${cat.charAt(0).toUpperCase() + cat.slice(1)} — Shop` : 'Shop by Category',
+    title: 'Shop by Category — Buy Online in Rwanda',
     description:
-      'Pick a department — electronics, clothes, food and more — then filter by price range and customer rating.',
-    alternates: {
-      canonical: cat ? `/catalog?category=${encodeURIComponent(cat)}` : '/catalog',
+      'Pick a department — electronics, clothes, food and more — then compare prices in Rwandan francs, filter by price range and customer rating, and order online in Rwanda.',
+    // Filtered and sorted views are the same catalogue: one canonical URL, and
+    // noindex so thousands of near-duplicate URLs never enter the index.
+    alternates: { canonical: '/catalog' },
+    robots: filtered ? { index: false, follow: true } : { index: true, follow: true },
+    openGraph: {
+      type: 'website',
+      siteName: 'E-shop',
+      title: 'Shop by Category — Buy Online in Rwanda',
+      description: 'Browse electronics, clothes and food by department on E-shop.',
+      url: '/catalog',
+      locale: 'en_RW',
     },
   };
 }

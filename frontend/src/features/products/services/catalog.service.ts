@@ -42,9 +42,25 @@ export type ProductsPage = {
   };
 };
 
-async function fetchServerProductsPage(page: number, limit: number): Promise<ProductsPage | null> {
+function buildPageQuery(params: {
+  page: number;
+  limit: number;
+  category?: string;
+  sort?: string;
+}): string {
+  const qs = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
+  if (params.category) qs.set('category', params.category);
+  if (params.sort) qs.set('sort', params.sort);
+  return qs.toString();
+}
+
+async function fetchServerProductsPage(
+  page: number,
+  limit: number,
+  category?: string,
+): Promise<ProductsPage | null> {
   try {
-    const res = await fetch(`${getInternalApiUrl()}/api/products?page=${page}&limit=${limit}`, {
+    const res = await fetch(`${getInternalApiUrl()}/api/products?${buildPageQuery({ page, limit, category })}`, {
       next: { revalidate: SITE.catalogRevalidateSeconds },
     });
     if (!res.ok) return null;
@@ -75,6 +91,19 @@ export async function fetchServerProductPage(page = 1, limit = 9): Promise<Produ
   };
 }
 
+// One page of a single category, used by the crawlable category landing pages.
+export async function fetchServerCategoryPage(
+  categorySlug: string,
+  page = 1,
+  limit = 9,
+): Promise<ProductsPage> {
+  const data = await fetchServerProductsPage(page, limit, categorySlug);
+  return data ?? {
+    products: [],
+    pagination: { page, limit, total: 0, totalPages: 1, hasMore: false, nextPage: 0 },
+  };
+}
+
 // The API caps a page at 100 products, so walk the pages to load the complete
 // catalogue instead of silently stopping at the first hundred.
 export async function fetchServerProducts(limit = 100): Promise<Product[]> {
@@ -83,12 +112,59 @@ export async function fetchServerProducts(limit = 100): Promise<Product[]> {
   if (!first) return [];
   const all = [...(first.products || [])];
   const totalPages = first.pagination?.totalPages ?? 1;
-  for (let page = 2; page <= totalPages && page <= 50; page++) {
+  for (let page = 2; page <= totalPages && page <= 200; page++) {
     const next = await fetchServerProductsPage(page, perPage);
     if (!next || !next.products || next.products.length === 0) break;
     all.push(...next.products);
   }
   return all;
+}
+
+export type ServerProductResult =
+  | {
+      status: 'ok';
+      product: Product;
+      reviews: Review[];
+      ratingSummary: {
+        average: number;
+        total: number;
+        breakdown: Array<{ stars: number; count: number; percentage: number }>;
+      };
+    }
+  | { status: 'not-found' }
+  | { status: 'error' };
+
+/**
+ * Distinguishes an archived/unknown slug (real 404) from an API outage, so a
+ * deleted product stops being indexed without 404ing the whole catalogue when
+ * the backend is briefly unreachable.
+ */
+export async function fetchServerProductResult(slug: string): Promise<ServerProductResult> {
+  try {
+    const res = await fetch(`${getInternalApiUrl()}/api/products/${encodeURIComponent(slug)}`, {
+      next: { revalidate: SITE.catalogRevalidateSeconds },
+    });
+    if (res.status === 404) return { status: 'not-found' };
+    if (!res.ok) return { status: 'error' };
+    const data = (await res.json()) as {
+      product: Product;
+      reviews: Review[];
+      ratingSummary: {
+        average: number;
+        total: number;
+        breakdown: Array<{ stars: number; count: number; percentage: number }>;
+      };
+    };
+    if (!data?.product) return { status: 'not-found' };
+    return {
+      status: 'ok',
+      product: data.product,
+      reviews: data.reviews || [],
+      ratingSummary: data.ratingSummary,
+    };
+  } catch {
+    return { status: 'error' };
+  }
 }
 
 export async function fetchServerProductBySlug(slug: string): Promise<{
@@ -100,21 +176,8 @@ export async function fetchServerProductBySlug(slug: string): Promise<{
     breakdown: Array<{ stars: number; count: number; percentage: number }>;
   };
 } | null> {
-  try {
-    const res = await fetch(`${getInternalApiUrl()}/api/products/${encodeURIComponent(slug)}`, {
-      next: { revalidate: SITE.catalogRevalidateSeconds },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as {
-      product: Product;
-      reviews: Review[];
-      ratingSummary: {
-        average: number;
-        total: number;
-        breakdown: Array<{ stars: number; count: number; percentage: number }>;
-      };
-    };
-  } catch {
-    return null;
-  }
+  const result = await fetchServerProductResult(slug);
+  return result.status === 'ok'
+    ? { product: result.product, reviews: result.reviews, ratingSummary: result.ratingSummary }
+    : null;
 }

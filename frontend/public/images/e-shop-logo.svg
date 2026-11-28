@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="E-shop">
+  <rect width="512" height="512" rx="112" fill="#0a0a0a"/>
+  <path d="M150 176h212l-20 176a24 24 0 0 1-24 22H194a24 24 0 0 1-24-22z" fill="none" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M206 176v-16a50 50 0 0 1 100 0v16" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+  <text x="256" y="330" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="92" font-weight="700" fill="#ffffff">E</text>
+</svg>

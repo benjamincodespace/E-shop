@@ -2,17 +2,31 @@ import type { Metadata } from 'next';
 import { StorefrontHome } from '@/components/StorefrontHome';
 import { fetchServerCategories, fetchServerProductPage, getSiteOrigin } from '@/features/products/services/catalog.service';
 import { PRODUCT_FEED_PAGE_SIZE } from '@/constants/shop';
+import { JsonLd } from '@/components/JsonLd';
+import { productListJsonLd } from '@/lib/seo';
+import { SITE } from '@/config/site';
 
-export const revalidate = 30;
+// The first feed page must be in the initial HTML, so the home page is rendered
+// on request against the cached catalogue API rather than prerendered without
+// API access at build time.
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'E-shop — Electronics, Clothes & Food Marketplace',
+    absolute: SITE.title,
   },
-  description:
-    'Shop electronics, clothes, food and more in one marketplace. Browse by department, compare verified customer reviews and check out with fast shipping.',
+  description: SITE.description,
+  keywords: [...SITE.keywords],
   alternates: {
     canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: SITE.name,
+    title: SITE.title,
+    description: SITE.description,
+    url: getSiteOrigin(),
+    locale: 'en_RW',
   },
 };
 
@@ -25,44 +39,36 @@ export default async function HomePage() {
     fetchServerProductPage(1, PRODUCT_FEED_PAGE_SIZE),
   ]);
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': `${origin}/#organization`,
-        name: 'E-shop',
-        url: origin,
-        logo: `${origin}/images/hero_monochrome_tee_1795513062252.jpg`,
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${origin}/#website`,
-        url: origin,
-        name: 'E-shop',
-        publisher: { '@id': `${origin}/#organization` },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: `${origin}/catalog?search={search_term_string}`,
-          'query-input': 'required name=search_term_string',
-        },
-      },
-    ],
-  };
-
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
-        }}
-      />
+      <JsonLd data={productListJsonLd(productPage.products, `Latest products on ${SITE.name} in Rwanda`)} />
       <StorefrontHome
         initialCategories={categories}
         initialProducts={productPage.products}
         initialPagination={productPage.pagination}
       />
+      {/* Crawlable department and product paths, present in the first HTML response. */}
+      <nav aria-label="Browse departments" className="sr-only">
+        <h2>Shop by department in Rwanda</h2>
+        <ul>
+          {categories.map((category) => (
+            <li key={category.id}>
+              <a href={`/category/${encodeURIComponent(category.slug)}`}>{category.name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Featured products" className="sr-only">
+        <h2>Products available in Rwanda</h2>
+        <ul>
+          {productPage.products.map((product) => (
+            <li key={product.id}>
+              <a href={`/product/${encodeURIComponent(product.slug)}`}>{product.name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <span className="sr-only">{origin} — online shopping in Rwanda.</span>
     </>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Heart, ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '@/types/store';
 import { calculateDiscountPercent, getEffectivePrice } from '@/lib/storeLogic';
@@ -22,17 +23,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   isSelected = false,
   layout = 'grid',
 }) => {
-  const { addToCart, toggleWishlist, wishlistIds, navigate, currency } = useStore();
+  const { addToCart, toggleWishlist, wishlistIds, currency } = useStore();
   const isFav = wishlistIds.includes(product.id);
   const effectivePrice = getEffectivePrice(product);
   const discountPct = calculateDiscountPercent(product.price, product.discountPrice);
   const outOfStock = product.stock <= 0;
+  // A real anchor keeps every card crawlable; the quick-panel selection still
+  // takes over the click on the desktop home feed.
+  const productHref = `/product/${encodeURIComponent(product.slug)}`;
+  const productAlt = `${product.name} — ${product.categoryName}`;
 
-  const handleCardOpen = () => {
+  const handleCardOpen = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (onSelect) {
+      event.preventDefault();
       onSelect(product);
-    } else {
-      navigate({ page: 'product', slug: product.slug });
     }
   };
 
@@ -45,8 +49,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             : 'border-neutral-200/80 hover:border-neutral-300 shadow-[0_2px_10px_rgba(0,0,0,0.02)]'
         }`}
       >
-        <button
-          type="button"
+        <Link
+          href={productHref}
           onClick={handleCardOpen}
           data-product-media
           className="relative w-full sm:w-32 aspect-square rounded-xl bg-neutral-100 overflow-hidden shrink-0 cursor-pointer"
@@ -54,10 +58,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         >
           <SafeImage
             src={product.images[0]}
-            alt={product.name}
+            alt={productAlt}
             className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
           />
-        </button>
+        </Link>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 text-xs text-neutral-500">
@@ -69,13 +73,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => navigate({ page: 'product', slug: product.slug })}
+          <Link
+            href={productHref}
             className="mt-0.5 text-left font-display text-base font-semibold text-neutral-950 hover:underline truncate block w-full cursor-pointer"
           >
             {product.name}
-          </button>
+          </Link>
           <p className="mt-1 text-xs text-neutral-500 line-clamp-2">{product.description}</p>
           <div className="mt-2 flex items-center gap-1.5 text-xs text-neutral-600">
             <Star className="w-3.5 h-3.5 star-gold" />
@@ -139,18 +142,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       }`}
     >
       <div className="relative aspect-square rounded-xl bg-neutral-100 overflow-hidden" data-product-media>
-        <button
-          type="button"
+        <Link
+          href={productHref}
           onClick={handleCardOpen}
           className="w-full h-full block cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-950"
-          aria-label={`Inspect ${product.name}`}
+          aria-label={`View ${product.name}`}
         >
           <SafeImage
             src={product.images[0]}
-            alt={product.name}
+            alt={productAlt}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
-        </button>
+        </Link>
 
         <button
           type="button"
@@ -169,13 +172,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       <div className="mt-3 flex-1 flex flex-col">
-        <button
-          type="button"
-          onClick={() => navigate({ page: 'product', slug: product.slug })}
+        <Link
+          href={productHref}
           className="text-left font-display text-sm font-semibold text-neutral-950 hover:underline truncate cursor-pointer"
         >
           {product.name}
-        </button>
+        </Link>
 
         <div className="mt-1 flex items-baseline gap-2">
           <span className="font-mono-num text-sm font-bold text-neutral-950">

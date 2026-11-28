@@ -3,6 +3,7 @@ import './globals.css';
 import { StoreProvider } from '@/context/StoreContext';
 import { ToastStack } from '@/components/ToastStack';
 import { ScrollActivity } from '@/components/ScrollActivity';
+import { Analytics } from '@/components/Analytics';
 import { getSiteOrigin } from '@/features/products/services/catalog.service';
 import { SITE } from '@/config/site';
 
@@ -21,9 +22,8 @@ export const metadata: Metadata = {
   creator: SITE.name,
   publisher: SITE.name,
   category: 'shopping',
-  alternates: {
-    canonical: '/',
-  },
+  // No layout-level canonical: every public page sets its own absolute
+  // canonical so private and filtered views are never consolidated into "/".
   formatDetection: {
     email: false,
     address: false,
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     title: SITE.title,
     description: SITE.description,
     url: siteOrigin,
-    locale: 'en_US',
+    locale: 'en_RW',
     images: [
       {
         url: SITE.shareImage,
@@ -62,8 +62,17 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+    ? {
+        verification: {
+          ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+            ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+            : {}),
+          ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+            ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } }
+            : {}),
+        },
+      }
     : {}),
 };
 
@@ -76,10 +85,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en-RW">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
@@ -91,6 +101,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <ToastStack />
         </StoreProvider>
+        <Analytics />
       </body>
     </html>
   );
