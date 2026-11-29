@@ -36,6 +36,11 @@ function resolveApiUrl(path: string): string {
   if (path.startsWith('http://') || path.startsWith('https://')) {
     return path;
   }
+  // In the browser the app talks to its own origin; next.config rewrites
+  // `/api/*` to the Go API. That keeps cookies first-party and avoids CORS.
+  if (typeof window !== 'undefined') {
+    return path;
+  }
   return `${API_BASE}${path}`;
 }
 

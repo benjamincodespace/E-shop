@@ -98,6 +98,8 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
     sort: feedSort,
     initialProducts,
     initialPagination,
+    // page.tsx renders the first page with the API's default (newest) order.
+    initialSort: 'newest',
   });
   const displayProducts = feed.products;
 
@@ -325,8 +327,10 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
                   : 'flex flex-col gap-3.5'
               }
             >
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <ProductCardSkeleton key={n} />
+              {/* One skeleton per product in a batch, so the grid is already the
+                  right height when the first nine real cards arrive. */}
+              {Array.from({ length: 9 }, (_, i) => (
+                <ProductCardSkeleton key={i} layout={viewMode === 'grid' ? 'grid' : 'list'} />
               ))}
             </div>
           ) : displayProducts.length === 0 ? (
@@ -345,11 +349,11 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
             </div>
           ) : (
             <div
-              className={
+              className={`feed-enter ${
                 viewMode === 'grid'
                   ? 'grid grid-cols-1 sm:grid-cols-3 gap-3.5'
                   : 'flex flex-col gap-3.5'
-              }
+              }`}
             >
               {displayProducts.map((prod) => (
                 <ProductCard
@@ -390,8 +394,8 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
                   : 'mt-3.5 flex flex-col gap-3.5'
               }
             >
-              {[1, 2, 3].map((n) => (
-                <ProductCardSkeleton key={n} />
+              {Array.from({ length: 9 }, (_, i) => (
+                <ProductCardSkeleton key={i} layout={viewMode === 'grid' ? 'grid' : 'list'} />
               ))}
             </div>
           ) : (
@@ -403,7 +407,7 @@ export const StorefrontHome: React.FC<StorefrontHomeProps> = ({
           )}
 
           {feed.loadingMore && (
-            <p className="mt-3 text-center text-xs font-medium text-neutral-500">
+            <p className="sr-only" role="status">
               Loading more products…
             </p>
           )}

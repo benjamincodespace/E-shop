@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -229,12 +230,16 @@ func (r *CatalogRepository) listProductsPageFromDB(
 // and only compare correctly after conversion, so they keep the in-memory path.
 func databaseSortDoc(sortBy string) (bson.D, bool) {
 	switch sortBy {
+	// Every sort ends on the unique _id so the order is total. Without it,
+	// products that share a createdAt (bulk imports, seeds) or a popular flag
+	// can come back in a different order for each page, which makes skip/limit
+	// pagination repeat some products and skip others.
 	case "", "newest":
-		return bson.D{{Key: "createdAt", Value: -1}}, true
+		return bson.D{{Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}, true
 	case "rating":
-		return bson.D{{Key: "weightedScore", Value: -1}, {Key: "createdAt", Value: -1}}, true
+		return bson.D{{Key: "weightedScore", Value: -1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}, true
 	case "popular":
-		return bson.D{{Key: "popular", Value: -1}, {Key: "createdAt", Value: -1}}, true
+		return bson.D{{Key: "popular", Value: -1}, {Key: "createdAt", Value: -1}, {Key: "_id", Value: -1}}, true
 	default:
 		return nil, false
 	}
@@ -287,32 +292,57 @@ func matchesPriceRange(price float64, r string) bool {
 	}
 }
 
-func sortProducts(items []models.Product, sortBy string) {
-	for i := 0; i < len(items); i++ {
-		for j := i + 1; j < len(items); j++ {
-			swap := false
-			switch sortBy {
-			case "price-asc":
-				swap = effectivePriceUSD(items[j]) < effectivePriceUSD(items[i])
-			case "price-desc":
-				swap = effectivePriceUSD(items[j]) > effectivePriceUSD(items[i])
-			case "rating":
-				swap = items[j].WeightedScore > items[i].WeightedScore
-			case "popular":
-				// Featured products lead the feed, but every product still shows.
-				if items[j].Popular != items[i].Popular {
-					swap = items[j].Popular
-				} else {
-					swap = items[j].CreatedAt.After(items[i].CreatedAt)
-				}
-			default:
-				swap = items[j].CreatedAt.After(items[i].CreatedAt)
+func productTieBreakID(p models.Product) string {
+	if p.IDHex != "" {
+		return p.IDHex
+	}
+	return p.ID.Hex()
+}
+
+// productLess orders two products for the requested sort. The id is always the
+// final comparison so the order is total and repeatable across requests, which
+// is what keeps page slices from overlapping.
+func productLess(a, b models.Product, sortBy string) bool {
+	switch sortBy {
+	case "price-asc", "price-desc":
+		pa, pb := effectivePriceUSD(a), effectivePriceUSD(b)
+		if pa != pb {
+			if sortBy == "price-asc" {
+				return pa < pb
 			}
-			if swap {
-				items[i], items[j] = items[j], items[i]
-			}
+			return pa > pb
+		}
+	case "rating":
+		if a.WeightedScore != b.WeightedScore {
+			return a.WeightedScore > b.WeightedScore
+		}
+		if !a.CreatedAt.Equal(b.CreatedAt) {
+			return a.CreatedAt.After(b.CreatedAt)
+		}
+	default:
+		// "" and "newest" list the freshest products first.
+		if !a.CreatedAt.Equal(b.CreatedAt) {
+			return a.CreatedAt.After(b.CreatedAt)
 		}
 	}
+	return productTieBreakID(a) > productTieBreakID(b)
+}
+
+func sortProducts(items []models.Product, sortBy string) {
+	if sortBy == "popular" {
+		// Popular products lead the feed, but every product still shows.
+		sort.SliceStable(items, func(i, j int) bool {
+			if items[i].Popular != items[j].Popular {
+				return items[i].Popular
+			}
+			if !items[i].CreatedAt.Equal(items[j].CreatedAt) {
+				return items[i].CreatedAt.After(items[j].CreatedAt)
+			}
+			return productTieBreakID(items[i]) > productTieBreakID(items[j])
+		})
+		return
+	}
+	sort.SliceStable(items, func(i, j int) bool { return productLess(items[i], items[j], sortBy) })
 }
 
 // CountSellerProducts powers the free allowance for unverified sellers.

@@ -310,7 +310,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               }
             >
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <ProductCardSkeleton key={n} />
+                <ProductCardSkeleton key={n} layout={viewMode === 'grid' ? 'grid' : 'list'} />
               ))}
             </div>
           ) : visibleProducts.length === 0 ? (
@@ -357,7 +357,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               }
             >
               {[0, 1, 2].map((n) => (
-                <ProductCardSkeleton key={n} />
+                <ProductCardSkeleton key={n} layout={viewMode === 'grid' ? 'grid' : 'list'} />
               ))}
             </div>
           )}
