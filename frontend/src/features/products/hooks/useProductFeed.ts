@@ -101,6 +101,8 @@ export function useProductFeed({
   );
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const skipFirstFetchRef = useRef(reuseInitialRef.current);
+  /** True from a query/sort change until its first page has loaded. */
+  const pendingResetRef = useRef(false);
 
   const loadPage = useCallback(
     async (targetPage: number, replace: boolean) => {
@@ -150,6 +152,7 @@ export function useProductFeed({
         setFailedPage(targetPage);
         if (replace) setItems([]);
       } finally {
+        if (replace) pendingResetRef.current = false;
         if (inFlightRef.current === requestId) {
           inFlightRef.current = 0;
           setLoading(false);
@@ -167,6 +170,10 @@ export function useProductFeed({
       skipFirstFetchRef.current = false;
       return;
     }
+    // While the new first page is pending, the sentinel must not page through
+    // the previous feed with the new query, which would request page 2 before
+    // page 1 and briefly append the wrong slice.
+    pendingResetRef.current = true;
     const timer = setTimeout(
       () => {
         void loadPage(1, true);
@@ -177,7 +184,7 @@ export function useProductFeed({
   }, [loadPage, query]);
 
   const loadMore = useCallback(() => {
-    if (!hasMore || error || failedPage !== null) return;
+    if (!hasMore || error || failedPage !== null || pendingResetRef.current) return;
     // Synchronous guards: state setters are async, so two IntersectionObserver
     // callbacks in the same tick could otherwise start two identical requests.
     if (inFlightRef.current !== 0) return;
